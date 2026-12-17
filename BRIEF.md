@@ -1,0 +1,60 @@
+# Brief: the "43K reasoning organ", done properly on Qwen 4
+
+Written 2026-12-17, before any Qwen 4 result existed.
+
+## 1. What a top professional would do here that you did not ask for
+
+You asked for the same result on a bigger model. A specialist in this field (interpretability and
+model evaluation) would do five other things first.
+
+1. **Ask who is doing the work.** 100% after plugging in a module means either the LLM reasons better,
+   or the module solves the puzzle and the LLM just prints the answer. The original never tests this.
+   The standard test is a control: swap the part you credit for noise and see if the score drops
+   (Hewitt & Liang 2019, control tasks; random-model baselines).
+2. **Count every trained parameter.** The post says 43,000. The evidence file says 43,031 frozen plus
+   274,528 newly trained "socket" parameters in each recipient model.
+3. **Give the baseline the same help.** The organ was trained with step-by-step labels made by a text
+   parser (which word is the source, which is the target, flip or keep). The baseline adapter only
+   saw the final answer.
+4. **Compare against the real model.** The original "base" score is one forced next-word guess. Nobody
+   uses Qwen 4 like that. The fair opponent is Qwen 4 allowed to think.
+5. **Write predictions down first,** then publish whatever happens.
+
+## 2. Raw material used
+
+- The post, its evidence file `data/v47_cross_arch_organ_transfer.json`, and the author's MIT code.
+- This Mac: M5 Pro, 24 GB. Qwen 4 does not fit in memory, so it is streamed one layer at a time.
+- `oss-contribs/samewise` in your own folder: paired comparison, same items for both arms, error bars,
+  pre-registration file. The same rules are used here.
+
+## 3. Your prompt, rewritten
+
+> Reproduce the "43K reasoning organ" claim on Qwen4-35B-A3B, then find out what it really shows.
+>
+> 1. Rebuild the organ from the author's code. Train its core inside Qwen2.5-7B, freeze it, and
+>    transplant it into Qwen4-35B-A3B. Train only the socket. Change no Qwen 4 weight.
+> 2. Run the same puzzles through these arms, paired item by item:
+>    Qwen 4 alone; Qwen 4 + transplanted core; Qwen 4 + **random** frozen core;
+>    the organ with **no LLM** (token vectors replaced by random numbers);
+>    Qwen 4 thinking normally.
+> 3. Report all trained parameters, n, chance level and 95% intervals for every number.
+> 4. Then look for what the LLM does add: wording never seen in training, and chains far longer than
+>    training. Report where the organ breaks, not only where it works.
+> 5. Predictions are committed before the Qwen 4 runs. Publish misses next to hits.
+> 6. Deliver: runnable code, raw results, one chart, and a post that is true in every sentence.
+>    Do not post it. I will.
+
+## 4. Predictions (committed before the Qwen 4 runs)
+
+Test = author's own generator, unseen chain lengths 4, 6, 8. Chance = 50%.
+
+| # | Prediction |
+|---|---|
+| P1 | Qwen 4 + transplanted core scores at least 95%. The headline replicates. |
+| P2 | Qwen 4 + random frozen core also scores at least 90%. The transplanted core is not what matters. |
+| P3 | Organ with no LLM at all scores at least 95%. |
+| P4 | Qwen 4 alone, thinking on, scores at least 95% with no organ. |
+| P5 | On wording never seen in training, the organ on Qwen 4 beats the organ with no LLM by at least 15 points. This is the LLM's real contribution. |
+| P6 | On that unseen wording the organ on Qwen 4 stays below 90%. |
+
+If P2 or P3 is wrong, the original claim is stronger than I think and the write-up must say so.
