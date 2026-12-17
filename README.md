@@ -19,6 +19,7 @@ Share of puzzles solved. 50% is a coin flip. Mean of 3 training runs for organ r
 | Original organ, **no LLM** at any point (6 runs) | 88.8 (3 of 6 runs: 100) | 54.0 | 8.3 | 58.1 |
 | Original organ on SmolLM2 | 100.0 | 50.2 | 0.0 | 98.6 |
 | **Rule-following organ** on Qwen 4 (new) | 98.3 | **98.8** | **97.8** | 72.2 |
+| Rule-following organ on Qwen2.5-7B | 70.2 | 86.4 | 76.4 | 47.8 |
 | Rule-following organ on SmolLM2 | 51.2 | 59.4 | 51.9 | 51.7 |
 | Rule-following organ, no LLM | 47.7 | 48.8 | 48.5 | 50.8 |
 | 21 lines of Python, nothing trained | 100 | 100 | 100 | 100 |
@@ -43,7 +44,7 @@ Share of puzzles solved. 50% is a coin flip. Mean of 3 training runs for organ r
 
 ## Predictions
 
-Written and committed before the runs ([BRIEF.md](BRIEF.md)): 9 right, 2 wrong, 2 half right.
+Written and committed before the runs ([BRIEF.md](BRIEF.md)): 10 right, 2 wrong, 2 half right.
 
 Wrong: P2 (I expected a random core to work; it does not, so the author's trained core matters) and P3 (I expected random vectors with no word
 order to be enough). Half right: P7 (the original organ scored 27% on swapped rules, I said at most 20%) and P9 (the first version of the new
@@ -51,9 +52,10 @@ organ reached 82% on swapped rules, I said at least 90%). The no-LLM arms *with*
 
 ## Things to know before quoting this
 
-- **317,559 numbers, not 43,000.** The core has 43,031. Each new model also needs 274,528 newly trained "socket" numbers. The paper says so; the post does not.
+- **317,559 numbers, not 43,000.** The core has 43,031. Each new model also needs 274,528 newly trained "socket" numbers (480,352 on Qwen2.5-7B, which is wider). The paper says so; the post does not.
 - The author's trained core is not in their repo, so it was retrained here in Qwen2.5-7B (8-bit) with their code and settings. OLMo-2 was not repeated.
 - Qwen 4 ran in 4-bit for the organ and in 2-bit for the thinking on/off rows. A fuller build would probably score the same or better; that was not tested.
+- The author has since published their own Qwen 4 transplants (2026-12-17), on other puzzle types. This is not the first organ on Qwen 4.
 - The organ was applied to saved Qwen 4 states and scored on the next word (Positive or Negative). It is not wired into a live chat.
 - The made-up-verb and swapped-rule tests were reused across three rounds of work, and the third round was designed after seeing the second round's scores on them.
   A fresh test built for the later rounds (unseen verbs, rules in shuffled order, 198 puzzles) gives 97.5%.

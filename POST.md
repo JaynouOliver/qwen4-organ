@@ -1,44 +1,49 @@
 # Draft post (not posted)
 
-**1/**
-I put the viral 43K-parameter "reasoning organ" into Qwen 4 35B, on a 24 GB Mac.
+**1/** (attach results/hero.png)
 
-It scored 100% on 300 puzzles, in all 3 training runs.
+I plugged a tiny 43,000-parameter reasoning "organ" into Qwen 4 35B, on a 24 GB Mac.
 
-Then I trained the same organ with no language model at all. Random numbers where the LLM should be.
+Logic puzzles, one-word answer, no thinking:
 
-3 of 6 runs hit 100% again.
+Qwen 4 alone: 49%
+Qwen 4 + organ: 98%
 
-Then I changed one thing, and it got interesting.
+Not a single Qwen 4 weight changed.
 
-[chart.png]
+And it follows rules you make up in the prompt. How it works + where it fails 🧵👇
 
 **2/**
-Why it can work without an LLM: the puzzles always use the same few verbs with the same meanings. The organ learns to read that sentence format. A hand-written loop does the steps.
+What it does, in plain words:
 
-21 lines of plain Python also get 100%.
+"A opposes B. B mirrors C. C is positive. What is A?"
 
-Tell the organ the rules are swapped and it falls to 27% on Qwen 4, and 0% on SmolLM2.
+The organ reads each line from inside Qwen 4, follows the chain, and pushes Qwen 4 to the right answer.
+
+The idea and the original organ are from @unifiedenergy11. I rebuilt it for Qwen 4.
 
 **3/**
-The one change: train it on puzzles where the prompt redefines every verb, including made-up ones.
+The original organ also got 100% on Qwen 4. But it mostly ignored the prompt: swap the rules and it fell to 27%.
 
-Same frozen core. Same size. Scores when the prompt swaps the rules:
+So I trained it on puzzles where the rules change every time.
 
-Qwen 4, thinking off: 49%
-Qwen 4 + organ, no thinking: 98%
-Qwen 4, thinking on: 98%
-
-On SmolLM2: 52%. With no LLM: 48%. Now it really needs the model.
+Rules swapped: 27% → 98%.
 
 **4/**
-Why Qwen 4 and not SmolLM2? Halfway through Qwen 4, the meaning the prompt gave a verb is already attached to each use of it. You can read it off one line 99.7% of the time.
+The smarter organ needs a strong model. Same test, rules swapped:
 
-In SmolLM2, 74% at best.
+SmolLM2 1.7B: 52%
+Qwen2.5 7B: 76%
+Qwen 4 35B: 98%
+No LLM at all: 48%
 
-**5/**
-Limits: one family of synthetic puzzles. The organ ran on saved Qwen 4 states (4-bit), not in a live chat; the thinking on/off scores are from a 2-bit build. Each model also needs 274,528 newly trained connector numbers on top of the 43K. I had to retrain the core, because the trained one isn't in the repo. The new organ is worse on 16–32 step chains (72%, vs 87% for Qwen 4 thinking). It can't read passive sentences.
+**5/** (attach results/chart.png)
+The honest part:
 
-I wrote 13 predictions before the runs. 9 right, 2 wrong, 2 half right. One I got wrong: a random core fails, so @unifiedenergy11's trained core does matter.
+• Qwen 4 with thinking on also gets 97–98%. The organ skips the ~190 tokens of writing.
+• On Qwen 4 it also needs 274,528 trained connector numbers.
+• Only this type of puzzle, tested offline, not in live chat.
+• Very long chains drop to 72%.
+• The original organ can hit 100% with no LLM at all.
 
-Code, raw results and every miss: [link]
+Code and raw results: [link]
