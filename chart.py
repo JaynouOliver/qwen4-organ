@@ -16,7 +16,7 @@ plt.rcParams.update({"font.family": ["Helvetica Neue", "Arial"], "text.color": I
 arms, _ = load()
 
 fig = plt.figure(figsize=(13, 8.2), dpi=200, facecolor="white")
-fig.text(0.05, 0.945, "The 43K “reasoning organ” hits 100% on Qwen 4. It also hits 100% with no language model at all.", fontsize=17.5, weight="bold")
+fig.text(0.05, 0.945, "The 43K “reasoning organ” hits 100% on Qwen 4. It can do that with no language model at all.", fontsize=17.5, weight="bold")
 fig.text(0.05, 0.908, "Trained on rules that change every time, the same organ finally needs the LLM. It works on Qwen 4 and fails on SmolLM2.", fontsize=13.5, color=SOFT)
 
 
@@ -24,16 +24,24 @@ def bars(ax, core, title, sub):
     w, gap = 0.24, 0.03
     for g, (t, label) in enumerate(TEST):
         for k, h in enumerate(C):
-            m, lo, hi = (100 * v for v in boot(arms[(h, core)][t]))
+            key = (h, core)
+            if key == ("noise_order", "donor"):
+                key = ("noise_order", "train_lr0.0008")  # trained and tested with no language model anywhere
+            m, lo, hi = (100 * v for v in boot(arms[key][t]))
+            runs = 100 * arms[key][t].mean(1)
             x = g + (k - 1) * (w + gap)
             if m > 1:
                 ax.add_patch(FancyBboxPatch((x - w / 2, 0), w, m, boxstyle="round,pad=0,rounding_size=0.03", mutation_aspect=45, fc=C[h], ec="none", zorder=2))
                 ax.add_patch(Rectangle((x - w / 2, 0), w, min(m, 5), fc=C[h], ec="none", zorder=2))
-            ax.plot([x, x], [lo, hi], color=INK, lw=1, alpha=0.55, zorder=4)
-            ax.text(x, max(hi, m) + 2, f"{m:.0f}%", ha="center", va="bottom", fontsize=10.5, weight="bold" if h == "qwen4" else "normal", zorder=5)
+            spread = len(runs) > 1 and runs.max() - runs.min() > 15
+            if spread:  # runs disagree: show each one instead of an interval
+                ax.plot([x] * len(runs), runs, "o", ms=6.5, mfc=INK, mec="white", mew=1.2, zorder=6, clip_on=False)
+            else:
+                ax.plot([x, x], [lo, hi], color=INK, lw=1, alpha=0.55, zorder=4)
+            ax.text(x, (m + 3.5 if runs.max() > m + 20 else runs.max() + 4) if spread else max(hi, m) + 2, f"{m:.0f}%", ha="center", va="bottom", fontsize=10.5, weight="bold" if h == "qwen4" else "normal", zorder=5)
     ax.axhline(50, color=SOFT, lw=1.3, ls=(0, (5, 3.5)), zorder=3)
     if core == "donor":
-        ax.text(0.49, 51.5, "coin flip", ha="center", va="bottom", fontsize=9.5, color=SOFT, zorder=5)
+        ax.text(0.54, 51.5, "coin flip", ha="center", va="bottom", fontsize=9.5, color=SOFT, zorder=5)
     ax.set(xlim=(-0.5, 2.5), ylim=(0, 112), xticks=range(3), yticks=[0, 25, 50, 75, 100])
     ax.set_xticklabels([l for _, l in TEST], fontsize=10.5, color=INK)
     ax.set_yticklabels(["0", "25", "50", "75", "100%"], fontsize=9.5)
@@ -77,9 +85,9 @@ for s in c.spines.values():
     s.set_visible(False)
 c.text(0, 1.20, "Why: by mid-model, Qwen 4 has tied each verb to the meaning the prompt gave it. SmolLM2 never does.", transform=c.transAxes, fontsize=13, weight="bold")
 c.text(0, 1.07, "How often a simple read-out of one line can tell whether its verb keeps or flips the sign, when that meaning changes in every prompt", transform=c.transAxes, fontsize=10.5, color=SOFT)
-seeds = {len(arms[(h, k)]["deep"]) for h in C for k in ("donor", "donor_big")}
-fig.text(0.05, 0.012, f"Bars: mean of {'–'.join(map(str, sorted({min(seeds), max(seeds)})))} training run(s), 198–300 puzzles per test; thin lines are 95% intervals. Qwen4-35B-A3B in 4-bit on a 24 GB Mac. "
-         
+n_free = len(arms[("noise_order", "train_lr0.0008")]["deep"])
+assert all(len(arms[(h, k)]["deep"]) == 3 for h in C for k in ("donor", "donor_big"))
+fig.text(0.05, 0.012, f"Mean of 3 training runs ({n_free} for the gray bars on the left; dots show each run where runs disagree). 198–300 puzzles per test; thin lines are 95% intervals. Qwen4-35B-A3B, 4-bit, on a 24 GB Mac.\n"
          "Qwen 4 by itself, 2-bit: 49–57% with thinking off, 97–98% with thinking on. Plain Python with no training: 100%.", fontsize=9.2, color=SOFT)
 fig.savefig("results/chart.png", facecolor="white")
 print("saved")

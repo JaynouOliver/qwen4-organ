@@ -1,0 +1,276 @@
+
+noise / one-word guess   seeds 1
+   deep       n=300   50.0 [44.3, 55.7]
+   new_nouns  n=100   50.0 [40.0, 60.0]
+   passive    n=200   50.0 [43.5, 57.0]
+   synonyms   n=198   50.0 [43.4, 57.1]
+   nonsense   n=198   50.0 [42.9, 57.1]
+   rule_swap  n=198   50.0 [42.9, 57.1]
+   long       n=120   50.0 [40.8, 59.2]
+   wording    n=596   50.0 [46.0, 54.2]
+
+noise_order / one-word guess   seeds 1
+   deep       n=300   50.0 [44.7, 55.7]
+   new_nouns  n=100   50.0 [40.0, 60.0]
+   passive    n=200   50.0 [43.0, 57.0]
+   synonyms   n=198   50.0 [42.9, 57.1]
+   nonsense   n=198   50.0 [42.9, 57.1]
+   rule_swap  n=198   50.0 [42.9, 57.1]
+   long       n=120   50.0 [40.8, 59.2]
+   deep_rules n=198   50.0 [42.9, 57.1]
+   long_rules n= 60   50.0 [36.7, 63.3]
+   wording    n=596   50.0 [46.1, 54.0]
+
+qwen25 / one-word guess   seeds 1
+   deep       n=300   51.3 [45.7, 57.0]
+
+qwen4 / one-word guess   seeds 1
+   deep       n=300   49.3 [43.3, 55.0]
+   new_nouns  n=100   42.0 [32.0, 51.0]
+   passive    n=200   53.5 [46.5, 60.5]
+   synonyms   n=198   44.9 [37.9, 52.0]
+   nonsense   n=198   49.5 [42.4, 56.6]
+   rule_swap  n=198   53.0 [46.5, 60.1]
+   long       n=120   53.3 [44.2, 62.5]
+   deep_rules n=198   48.0 [40.9, 54.5]
+   long_rules n= 60   50.0 [38.3, 63.3]
+   wording    n=596   49.3 [45.5, 53.4]
+
+smol / one-word guess   seeds 1
+   deep       n=300   50.3 [44.7, 56.0]
+   new_nouns  n=100   50.0 [41.0, 60.0]
+   passive    n=200   49.0 [42.0, 56.0]
+   synonyms   n=198   50.0 [42.9, 57.1]
+   nonsense   n=198   50.0 [42.9, 57.1]
+   rule_swap  n=198   50.0 [42.9, 56.6]
+   long       n=120   50.8 [41.7, 60.0]
+   deep_rules n=198   50.0 [43.4, 57.1]
+   long_rules n= 60   51.7 [38.3, 63.3]
+   wording    n=596   49.7 [45.5, 53.7]
+
+noise / donor   seeds 1
+   deep       n=300   54.3 [48.7, 60.0]
+   new_nouns  n=100   51.0 [41.0, 61.0]
+   passive    n=200   51.0 [44.5, 58.0]
+   synonyms   n=198   46.0 [38.9, 53.0]
+   nonsense   n=198   49.0 [41.9, 56.1]
+   rule_swap  n=198   51.0 [43.9, 57.6]
+   long       n=120   46.7 [37.5, 55.0]
+   wording    n=596   48.7 [44.6, 52.7]
+
+noise_order / donor_big   seeds 3
+   deep       n=300   47.7 [42.1, 52.4]
+   new_nouns  n=100   50.7 [43.0, 57.3]
+   passive    n=200   50.5 [45.5, 55.5]
+   synonyms   n=198   49.5 [43.9, 55.6]
+   nonsense   n=198   48.8 [43.4, 54.7]
+   rule_swap  n=198   48.5 [41.9, 54.5]
+   long       n=120   50.8 [44.4, 57.8]
+   deep_rules n=198   52.5 [47.6, 57.4]
+   long_rules n= 60   49.4 [40.6, 58.3]
+   wording    n=596   49.6 [46.7, 53.2]
+
+noise_order / donor_rules   seeds 1
+   deep       n=300   49.0 [43.7, 54.7]
+   new_nouns  n=100   55.0 [45.0, 65.0]
+   passive    n=200   50.0 [43.0, 57.0]
+   synonyms   n=198   54.0 [47.0, 61.1]
+   nonsense   n=198   48.0 [41.4, 55.1]
+   rule_swap  n=198   46.0 [38.9, 53.0]
+   long       n=120   45.8 [36.7, 54.2]
+   deep_rules n=198   50.0 [42.9, 56.6]
+   long_rules n= 60   58.3 [46.7, 71.7]
+   wording    n=596   50.7 [46.6, 54.7]
+
+noise_order / donor   seeds 3
+   deep       n=300   82.3 [48.0, 100.0]
+   new_nouns  n=100   83.3 [53.0, 100.0]
+   passive    n=200   50.3 [45.7, 56.0]
+   synonyms   n=198   54.4 [40.9, 71.2]
+   nonsense   n=198   51.7 [46.1, 57.6]
+   rule_swap  n=198   17.3 [0.0, 50.0]
+   long       n=120   66.7 [54.2, 77.5]
+   deep_rules n=198   48.8 [42.9, 54.7]
+   long_rules n= 60   57.2 [47.2, 68.3]
+   wording    n=596   52.1 [47.1, 58.1]
+
+noise_order / train_lr0.0003   seeds 1
+   deep       n=300   65.0 [59.3, 70.0]
+
+noise_order / train_lr0.0008   seeds 6
+   deep       n=300   88.8 [72.7, 99.7]
+   new_nouns  n=100   91.3 [73.0, 100.0]
+   passive    n=200   51.2 [45.5, 56.5]
+   synonyms   n=198   43.4 [36.5, 50.0]
+   nonsense   n=198   54.0 [47.9, 60.2]
+   rule_swap  n=198    8.3 [0.0, 22.5]
+   long       n=120   58.1 [43.9, 75.0]
+   deep_rules n=198   53.2 [46.6, 59.6]
+   long_rules n= 60   53.9 [41.7, 65.6]
+   wording    n=596   49.5 [45.8, 53.2]
+
+noise_order / train   seeds 1
+   deep       n=300   50.0 [44.0, 55.7]
+   new_nouns  n=100   50.0 [40.0, 60.0]
+   passive    n=200   50.0 [43.0, 56.5]
+   synonyms   n=198   50.0 [42.9, 57.1]
+   nonsense   n=198   50.0 [42.9, 57.1]
+   rule_swap  n=198   50.0 [42.9, 57.1]
+   long       n=120   50.0 [40.8, 58.3]
+   deep_rules n=198   50.0 [42.9, 56.6]
+   long_rules n= 60   50.0 [38.3, 63.3]
+   wording    n=596   50.0 [46.1, 54.0]
+
+qwen25 / train   seeds 1   chat KL 2.2e-09 bits
+   deep       n=300  100.0 [100.0, 100.0]
+
+qwen4 / donor_big   seeds 3   chat KL 1.6e-05 bits
+   deep       n=300   98.3 [96.4, 99.7]
+   new_nouns  n=100   98.3 [95.7, 100.0]
+   passive    n=200   52.7 [45.8, 59.5]
+   synonyms   n=198   99.8 [99.0, 100.0]
+   nonsense   n=198   98.8 [97.3, 100.0]
+   rule_swap  n=198   97.8 [96.0, 99.3]
+   long       n=120   72.2 [63.0, 80.8]
+   deep_rules n=198   97.5 [95.3, 99.3]
+   long_rules n= 60   85.0 [76.7, 92.8]
+   wording    n=596   83.7 [80.6, 86.5]
+
+qwen4 / donor_rules   seeds 1   chat KL 4.9e-06 bits
+   deep       n=300   87.0 [83.0, 90.7]
+   new_nouns  n=100   95.0 [90.0, 99.0]
+   passive    n=200   52.5 [45.5, 59.5]
+   synonyms   n=198   98.5 [96.5, 100.0]
+   nonsense   n=198   95.5 [92.4, 98.0]
+   rule_swap  n=198   82.3 [76.8, 87.4]
+   long       n=120   50.8 [41.7, 60.0]
+   deep_rules n=198   93.4 [89.9, 96.5]
+   long_rules n= 60   66.7 [55.0, 78.3]
+   wording    n=596   82.0 [78.9, 85.1]
+
+qwen4 / donor   seeds 3   chat KL 4.8e-07 bits
+   deep       n=300  100.0 [100.0, 100.0]
+   new_nouns  n=100   99.0 [97.0, 100.0]
+   passive    n=200   53.2 [46.0, 60.0]
+   synonyms   n=198  100.0 [100.0, 100.0]
+   nonsense   n=198   87.4 [83.0, 91.6]
+   rule_swap  n=198   26.9 [20.5, 33.5]
+   long       n=120   91.4 [84.2, 97.5]
+   deep_rules n=198   65.3 [59.3, 71.4]
+   long_rules n= 60   51.1 [38.9, 63.3]
+   wording    n=596   80.1 [76.9, 83.2]
+
+qwen4 / only:reader   seeds 1   chat KL 0.0006 bits
+   deep       n=300   95.0 [92.3, 97.3]
+   new_nouns  n=100   96.0 [92.0, 99.0]
+   passive    n=200   48.0 [41.0, 55.0]
+   synonyms   n=198   97.0 [94.4, 99.0]
+   nonsense   n=198   83.3 [78.3, 88.4]
+   rule_swap  n=198   22.7 [16.7, 28.8]
+   long       n=120   60.8 [52.5, 69.2]
+   deep_rules n=198   60.1 [53.0, 67.2]
+   long_rules n= 60   51.7 [38.3, 65.0]
+   wording    n=596   76.0 [72.3, 79.5]
+
+qwen4 / random   seeds 3   chat KL 0.00035 bits
+   deep       n=300   52.6 [47.3, 57.6]
+   new_nouns  n=100   43.3 [33.7, 53.0]
+   passive    n=200   50.8 [43.8, 57.8]
+   synonyms   n=198   48.5 [41.8, 55.2]
+   nonsense   n=198   50.7 [44.3, 57.1]
+   rule_swap  n=198   52.0 [46.0, 58.1]
+   long       n=120   51.1 [44.2, 58.1]
+   deep_rules n=198   49.3 [42.6, 55.9]
+   long_rules n= 60   53.3 [43.3, 64.4]
+   wording    n=596   50.0 [46.1, 54.0]
+
+smol / donor_big   seeds 3   chat KL 8.2e-09 bits
+   deep       n=300   51.2 [46.0, 56.3]
+   new_nouns  n=100   55.7 [46.0, 64.7]
+   passive    n=200   48.8 [42.0, 55.7]
+   synonyms   n=198   60.8 [51.5, 69.5]
+   nonsense   n=198   59.4 [52.5, 66.2]
+   rule_swap  n=198   51.9 [45.1, 58.6]
+   long       n=120   51.7 [43.9, 59.7]
+   deep_rules n=198   52.7 [45.8, 59.3]
+   long_rules n= 60   56.1 [43.9, 68.3]
+   wording    n=596   56.3 [52.2, 60.4]
+
+smol / donor_rules   seeds 1   chat KL 2.3e-09 bits
+   deep       n=300   50.7 [45.3, 56.3]
+   new_nouns  n=100   51.0 [41.0, 60.0]
+   passive    n=200   48.5 [41.5, 55.5]
+   synonyms   n=198   57.1 [50.0, 64.1]
+   nonsense   n=198   56.6 [49.5, 63.1]
+   rule_swap  n=198   47.5 [40.4, 54.5]
+   long       n=120   52.5 [43.3, 61.7]
+   deep_rules n=198   46.5 [39.4, 53.0]
+   long_rules n= 60   51.7 [38.3, 65.0]
+   wording    n=596   54.0 [50.0, 58.1]
+
+smol / donor   seeds 3   chat KL 1e-08 bits
+   deep       n=300  100.0 [100.0, 100.0]
+   new_nouns  n=100  100.0 [100.0, 100.0]
+   passive    n=200   48.8 [41.5, 55.8]
+   synonyms   n=198   93.9 [89.2, 97.5]
+   nonsense   n=198   50.2 [43.6, 56.6]
+   rule_swap  n=198    0.0 [0.0, 0.0]
+   long       n=120   98.6 [96.4, 100.0]
+   deep_rules n=198   47.5 [40.9, 54.0]
+   long_rules n= 60   52.5 [40.0, 63.3]
+   wording    n=596   64.3 [60.3, 68.3]
+
+smol / only:reader   seeds 1   chat KL 6.9e-06 bits
+   deep       n=300   96.7 [94.7, 98.7]
+   long       n=120   68.3 [60.0, 76.7]
+
+smol / only:routing+stopping+output   seeds 1   chat KL 2.4e-05 bits
+   deep       n=300   58.0 [52.3, 63.7]
+   long       n=120   50.0 [40.8, 59.2]
+
+smol / only:stopping+output   seeds 1   chat KL 1.4e-05 bits
+   deep       n=300   61.0 [55.3, 66.7]
+   long       n=120   50.0 [41.7, 59.2]
+
+smol / random5   seeds 1   chat KL 1.1e-06 bits
+   deep       n=300   50.0 [44.3, 55.7]
+   long       n=120   50.8 [41.7, 60.0]
+
+smol / random   seeds 1   chat KL 3.1e-05 bits
+   deep       n=300   49.0 [43.3, 55.0]
+Qwen 4 think   deep       n=300   97.0 [95.0, 98.7]
+Qwen 4 think   nonsense   n=198   96.5 [93.4, 99.0]
+Qwen 4 think   rule_swap  n=198   98.0 [96.0, 99.5]
+Qwen 4 think   long       n=120   86.7 [80.8, 92.5]
+Qwen 4 nothink deep       n=300   56.7 [51.0, 62.3]
+Qwen 4 nothink nonsense   n=198   56.6 [49.5, 63.6]
+Qwen 4 nothink rule_swap  n=198   49.0 [41.9, 56.1]
+Qwen 4 nothink long       n=120   53.3 [44.2, 62.5]
+
+PREDICTIONS
+  P1  HIT   transplanted core on Qwen 4 >= 95%:  100.0 [100.0, 100.0]
+  P2  MISS  random core on Qwen 4 >= 90%:   52.6 [47.7, 57.4]
+  P3  MISS  no LLM at all >= 95%:   54.3 [48.7, 60.0]
+  P4  HIT   Qwen 4 thinking >= 95%:   97.0 [95.0, 98.7]
+  P5  HIT   unseen wording, Qwen 4 organ minus no-LLM organ >= 15 points:   31.4 [26.2, 36.5]
+  P6  HIT   unseen wording, Qwen 4 organ < 90%:   80.1 [76.9, 83.2]
+  P7a  MISS  rule swap, organ <= 20%:   26.9 [20.7, 33.5]
+  P7b  HIT   rule swap, Qwen 4 thinking >= 90%:   98.0 [96.0, 99.5]
+  P8a  HIT   long chains, organ > 80%:   91.4 [84.2, 97.5]
+  P8b  HIT   long chains, Qwen 4 with thinking off < 65% (free-form answer):   53.3 [44.2, 62.5]
+    HIT       same, forced one-word answer:   53.3 [44.2, 61.7]
+
+ORGAN MINUS QWEN 4 THINKING, same puzzles (points)
+   deep      donor        3.0 [1.3, 5.3]
+   deep      donor_big    1.3 [-1.2, 3.9]
+   nonsense  donor       -9.1 [-14.1, -4.2]
+   nonsense  donor_big    2.4 [-0.5, 5.6]
+   rule_swap donor      -71.0 [-77.6, -64.0]
+   rule_swap donor_big   -0.2 [-2.5, 2.5]
+   long      donor        4.7 [-5.0, 13.9]
+   long      donor_big  -14.4 [-25.6, -3.3]
+  P9  MISS  rule-following organ: made-up >= 95 and swap >= 90:  made-up verbs  95.5 [92.4, 98.0]   rule swap  82.3 [77.3, 87.4]
+  P10  HIT   same with no LLM: both <= 60:  made-up verbs  48.0 [40.9, 55.1]   rule swap  46.0 [39.4, 53.0]
+  P11  HIT   Qwen 4 beats SmolLM2 by >= 10 on made-up verbs:   38.9 [31.3, 46.5]
+  P12  HIT   round three: made-up >= 95 and swap >= 90:  made-up verbs  98.8 [97.1, 100.0]   rule swap  97.8 [95.8, 99.3]
+  P13  HIT   round three, no LLM: both <= 60:  made-up verbs  48.8 [43.6, 54.5]   rule swap  48.5 [41.8, 54.7]

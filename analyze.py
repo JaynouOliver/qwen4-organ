@@ -73,7 +73,9 @@ f3 = lambda t: f"{100 * t[0]:5.1f} [{100 * t[1]:.1f}, {100 * t[2]:.1f}]"
 
 def main():
     arms, kl = load()
-    pool = lambda k, ss: np.concatenate([arms[k][s] for s in ss], 1)
+    def pool(k, ss):
+        n = min(len(arms[k][s]) for s in ss)  # some extra seeds ran only some sets
+        return np.concatenate([arms[k][s][:n] for s in ss], 1)
     table = {}
     for k in arms:
         print(f"\n{k[0]} / {k[1]}   seeds {len(next(iter(arms[k].values())))}" + (f"   chat KL {np.mean(kl[k]):.2g} bits" if kl[k] else ""))
