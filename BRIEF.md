@@ -62,3 +62,19 @@ Test = author's own generator, unseen chain lengths 4, 6, 8. Chance = 50%.
 P7 and P8 were added after reading the original code and before any model was run.
 
 If P2 or P3 is wrong, the original claim is stronger than I think and the write-up must say so.
+
+## 5. Second round (added 2026-12-17 after the first Qwen 4 run, before any run described here)
+
+What round one showed (seed 0): the organ on Qwen 4 scored 88.9% on made-up verbs that are defined only in
+the prompt; the same organ on SmolLM2 scored 49.5%. The organ reads one sentence at a time, so it cannot see
+the definition. The meaning must already be inside Qwen 4's middle layer.
+
+So: an organ that uses this on purpose. Same frozen core, same 274,528 socket numbers, same number of steps. The only
+change is the training puzzles: the rules are different in every prompt (made-up verbs, or familiar verbs
+with the normal or the opposite meaning). Test verbs are never used in training.
+
+| # | Prediction |
+|---|---|
+| P9 | Rule-following organ on Qwen 4: at least 95% on made-up verbs and at least 90% on the rule swap. |
+| P10 | The same organ with no LLM (random token vectors): at most 60% on both. This time the LLM is needed. |
+| P11 | The same organ on SmolLM2: at least 10 points below Qwen 4 on made-up verbs. |

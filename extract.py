@@ -44,26 +44,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("host", choices=HOSTS)
     ap.add_argument("--only", nargs="*", help="limit to these sets")
+    ap.add_argument("--rules", action="store_true", help="round two: puzzles whose rules change in every prompt")
     args = ap.parse_args()
     repo, mid = HOSTS[args.host]
-    out = Path("cache") / args.host
+    out = Path("cache") / (args.host + ("_rules" if args.rules else ""))
     out.mkdir(parents=True, exist_ok=True)
 
     toks = {h: AutoTokenizer.from_pretrained(r) for h, (r, _) in HOSTS.items()}
     tok = toks[args.host]
     train_nouns, unseen_nouns, all_nouns = shared_nouns(list(toks.values()))
-    data = sets.build(train_nouns, unseen_nouns, all_nouns)
+    data = sets.build_rules(train_nouns, all_nouns) if args.rules else sets.build(train_nouns, unseen_nouns, all_nouns)
     json.dump({"train_nouns": train_nouns, "unseen_nouns": unseen_nouns, "n_all_nouns": len(all_nouns), "sets": data},
-              open("cache/puzzles.json", "w"))
+              open("cache/puzzles_rules.json" if args.rules else "cache/puzzles.json", "w"))
 
     def chat(p):
         kw = {"enable_thinking": False} if args.host == "qwen4" else {}
         return tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True, **kw)
 
     rows = [(s, i, chat(r["prompt"])) for s, rs in data.items() for i, r in enumerate(rs)]
-    rows += [("chat_train", i, chat(p)) for i, p in enumerate(sets.CHAT_TRAIN)]
-    rows += [("chat_train", len(sets.CHAT_TRAIN) + i, p) for i, p in enumerate(sets.CHAT_TRAIN_RAW)]
-    rows += [("chat_test", i, p) for i, p in enumerate(sets.CHAT_TEST)]
+    if not args.rules:
+        rows += [("chat_train", i, chat(p)) for i, p in enumerate(sets.CHAT_TRAIN)]
+        rows += [("chat_train", len(sets.CHAT_TRAIN) + i, p) for i, p in enumerate(sets.CHAT_TRAIN_RAW)]
+        rows += [("chat_test", i, p) for i, p in enumerate(sets.CHAT_TEST)]
     if args.only:
         rows = [r for r in rows if r[0] in args.only]
     ids = [tok.encode(t, add_special_tokens=False) for _, _, t in rows]

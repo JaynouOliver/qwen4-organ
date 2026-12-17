@@ -23,7 +23,7 @@ NONSENSE = ["blicks", "daxes", "zorps", "wugs", "feps", "toves", "gorps", "snarf
 KNOWN = [("leads to", "mirrors", "opposes"), ("connects to", "matches", "inverts")]
 
 
-def custom_puzzle(rng, *, pid, length, nouns, target_pos, keep, flip, keep_bias=0.5):
+def custom_puzzle(rng, *, pid, length, nouns, target_pos, keep, flip, keep_bias=0.5, flip_first=False):
     """Same layout as the original generator; `keep`/`flip` are lists of verbs with that meaning."""
     dist = min(length, (len(nouns) - (length + 1)) // 3 - 1)
     chosen = rng.sample(nouns, (length + 1) + 3 * (dist + 1))
@@ -43,17 +43,17 @@ def custom_puzzle(rng, *, pid, length, nouns, target_pos, keep, flip, keep_bias=
         facts.append(f"{c[-1]} ends {'positive' if s > 0 else 'negative'}.")
     rng.shuffle(facts)
     quote = lambda vs: " or ".join(f'"X {v} Y"' for v in vs)
+    rules = [f"- {quote(keep)} {'keeps' if len(keep) < 3 else 'keep'} the sign unchanged.\n",
+             f"- {quote(flip)} FLIPS the sign (Positive <-> Negative).\n"]
     prompt = (
-        "Logic rules:\n"
-        f"- {quote(keep)} {'keeps' if len(keep) < 3 else 'keep'} the sign unchanged.\n"
-        f"- {quote(flip)} FLIPS the sign (Positive <-> Negative).\n"
+        "Logic rules:\n" + "".join(rules[::-1] if flip_first else rules) +
         "- Follow the unique chain starting at the Start entity until its terminal entity (\"Z ends positive\" or \"Z ends negative\").\n"
         "- Apply every flip along the active chain to that terminal sign. Ignore unrelated chains.\n\n"
         "Facts:\n" + "\n".join("- " + f for f in facts) + "\n\n"
         f"Start at {active[0]}.\n"
         f"What is the final sign for {active[0]}? Answer with a single word: Positive or Negative."
     )
-    return {"id": pid, "length": length, "gold_sign": gold, "prompt": prompt, "start": active[0]}
+    return {"id": pid, "length": length, "gold_sign": gold, "prompt": prompt, "start": active[0], "flip": flip}
 
 
 def solve(prompt, keep, flip):
@@ -123,6 +123,46 @@ def build(train_nouns, unseen_nouns, all_nouns):
            lambda k: ([KNOWN[(k // 2) % 2][2]], list(KNOWN[(k // 2) % 2][:2])))
     custom("long", (16, 32), 60, all_nouns,
            lambda k: (list(KNOWN[(k // 2) % 2][:2]), [KNOWN[(k // 2) % 2][2]]))
+    return out
+
+
+# Round two: the rules change in every prompt. These made-up verbs are for training only; NONSENSE stays test-only.
+TRAIN_MADEUP = ["mips", "tazes", "lorks", "brims", "glorps", "quibs", "dreps", "wotes", "yunks", "fleems", "narps", "vints",
+                "plods", "skrives", "chubs", "hozes"]
+
+
+def build_rules(train_nouns, all_nouns):
+    rng = random.Random(SEED + 1)
+    out = {}
+
+    def add(name, lengths, n, nouns, verbs):
+        rows = []
+        for L, cnt in zip(lengths, n):
+            for k in range(cnt):
+                keep, flip = verbs(k)
+                r = custom_puzzle(rng, pid=f"{name}_L{L}_{k:03d}", length=L, nouns=nouns, target_pos=(k % 2 == 0),
+                                  keep=keep, flip=flip, flip_first=rng.random() < 0.5)
+                assert solve(r["prompt"], keep, flip) == r["gold_sign"]
+                rows.append(r)
+        out[name] = rows
+
+    def mixed(k):
+        if (k // 2) % 2:  # familiar verbs, meaning drawn at random
+            v = rng.sample([x for g in KNOWN for x in g], 3)
+        else:
+            v = rng.sample(TRAIN_MADEUP, 3)
+        c = rng.choice([1, 2])
+        return v[:c], v[c:]
+
+    def unseen(_):
+        v = rng.sample(NONSENSE, 3)
+        c = rng.choice([1, 2])
+        return v[:c], v[c:]
+
+    add("train_rules", (0, 1, 2, 3), (64, 84, 96, 96), train_nouns, mixed)  # same sizes as `train`
+    add("dev_rules", (0, 1, 2, 3), (12,) * 4, train_nouns, mixed)
+    add("deep_rules", (4, 6, 8), (66,) * 3, train_nouns, unseen)  # verbs never trained on, rule order shuffled
+    add("long_rules", (16,), (60,), all_nouns, unseen)
     return out
 
 
