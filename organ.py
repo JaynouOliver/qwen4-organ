@@ -355,7 +355,7 @@ def main():
     state = {k: v.cpu() for k, v in organ.state_dict().items()}
     Path("cache/organs").mkdir(exist_ok=True)
     torch.save(state, f"cache/organs/{a.host}_{a.core}_s{a.seed}.pt")
-    if donor:
+    if donor and a.host == "qwen25":  # `noise_order train` = the whole organ trained with no language model anywhere
         torch.save(state, "cache/donor_core.pt")
     else:
         assert all(torch.equal(core[n], p) for n, p in organ.named_parameters() if n in core), "frozen core changed"

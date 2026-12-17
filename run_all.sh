@@ -18,6 +18,7 @@ elif [[ $1 == main ]]; then
   for s in 1 2; do go qwen4 donor $s; go qwen4 donor $s --big; go qwen4 random $s; done
   for s in 1 2; do go noise_order donor $s; go noise_order donor $s --big; go smol donor $s; go smol donor $s --big; done
 else
+  go noise_order train 0
   for s in 1 2; do go noise donor $s; go smol random $s; go qwen4 donor $s --rules; done
   go qwen4_embed donor 0
   go qwen4 only:reader 0
