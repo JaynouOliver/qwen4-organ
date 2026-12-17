@@ -46,4 +46,4 @@ The honest part:
 • Very long chains drop to 72%.
 • The original organ can hit 100% with no LLM at all.
 
-Code and raw results: [link]
+Code and raw results: https://github.com/JaynouOliver/qwen4-organ
