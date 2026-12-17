@@ -2,6 +2,7 @@
 
 Host  = where token vectors come from: smol | qwen25 | qwen4 | qwen4_embed (embedding table only, no layers run)
         | noise (one random vector per token id: no language model at all)
+        | noise_order (the same plus a random marker for the word's place in its sentence; still no language model)
 Core  = the 43,031 "reasoning" weights: donor (trained in Qwen2.5-7B, frozen) | random (never trained, frozen)
 """
 import argparse
@@ -21,7 +22,9 @@ from third_party.cortex_puzzles import compute_perception_aux_loss
 
 DEV = "mps" if torch.backends.mps.is_available() else "cpu"
 PUZ = json.load(open("cache/puzzles.json"))
-TESTS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long"]
+if Path("cache/puzzles_rules.json").exists():  # round two: the rules change in every prompt
+    PUZ["sets"].update(json.load(open("cache/puzzles_rules.json"))["sets"])
+TESTS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long", "deep_rules", "long_rules"]
 SCALARS = ["id_log_gain", "head_log_gain", "log_temp", "null_logit"]  # 1 + 2 + 1 + 1 = 5 numbers
 # Pieces of the 43,031-number core, for the "which piece matters" test.
 PIECES = {
@@ -82,7 +85,8 @@ class Host:
     def __init__(self, name):
         from transformers import AutoTokenizer
         self.name = name
-        base = {"qwen4_embed": "qwen4", "noise": "qwen4"}.get(name, name)
+        base = {"qwen4_embed": "qwen4", "noise": "qwen4", "noise_order": "qwen4"}.get(name, name)
+        self.random = name.startswith("noise")
         self.path = Path("cache") / base
         self.tok = AutoTokenizer.from_pretrained(HOSTS[base][0])
         self.ids = np.load(self.path / "ids.npy")
@@ -91,14 +95,23 @@ class Host:
         self.embed = np.load(self.path / "embed.npy", mmap_mode="r")
         self.hmid = np.load(self.path / "hmid.npy", mmap_mode="r")
         hl = np.load(self.path / "hlast.npy")
+        self.hmid2, self.cut = None, len(self.ids)
+        two = Path(str(self.path) + "_rules")
+        if (two / "rows.json").exists():
+            self.hmid2 = np.load(two / "hmid.npy", mmap_mode="r")
+            self.off = np.concatenate([self.off, np.load(two / "offsets.npy")[1:] + self.cut])
+            self.ids = np.concatenate([self.ids, np.load(two / "ids.npy")])
+            self.rows += [tuple(r) for r in json.load(open(two / "rows.json"))]
+            hl = np.concatenate([hl, np.load(two / "hlast.npy")])
         self.d = self.embed.shape[1]
-        if name == "noise":
+        if self.random:
             rng = np.random.default_rng(99)
             self.table = rng.standard_normal((self.embed.shape[0], self.d)).astype(np.float16)
+            self.place = rng.standard_normal((K, self.d)).astype(np.float16)
             hl = np.repeat(rng.standard_normal((1, self.d)).astype(np.float16), len(hl), 0)
         self.hl = hl
         one = lambda w: [t[0] for t in (self.tok.encode(x, add_special_tokens=False) for x in (w, " " + w)) if len(t) == 1]
-        kind = "noise" if name == "noise" else ("qwen4" if base == "qwen4" else "std")
+        kind = "noise" if self.random else ("qwen4" if base == "qwen4" else "std")
         self.head = Head(kind, self.path, one("Positive"), one("Negative"), self.d)
         self.delims = build_punctuation_delim_ids(self.tok)
         self.nouns = {self.tok.encode(" " + w, add_special_tokens=False)[0] for w in PUZ["train_nouns"]}
@@ -109,11 +122,13 @@ class Host:
     def vectors(self, r):
         a, b = self.off[r], self.off[r + 1]
         ids = self.ids[a:b]
-        if self.name == "noise":
+        if self.random:
             v = self.table[ids]
             return ids, v, v
         e = np.asarray(self.embed[ids])
-        return ids, e, (e if self.name == "qwen4_embed" else np.asarray(self.hmid[a:b]))
+        if self.name == "qwen4_embed":
+            return ids, e, e
+        return ids, e, np.asarray(self.hmid[a:b] if a < self.cut else self.hmid2[a - self.cut:b - self.cut])
 
     def item(self, r, labels=False):
         ids, h0, hm = self.vectors(r)
@@ -125,13 +140,16 @@ class Host:
         for m, (s, e) in enumerate(spans):
             n = min(e - s, kk)
             c0[m, :n], cm[m, :n], mask[m, :n] = h0[s:s + n], hm[s:s + n], True
+            if self.name == "noise_order":
+                cm[m, :n] += self.place[:n]
         it = {"c_h0": torch.from_numpy(c0), "c_hm": torch.from_numpy(cm), "c_tmask": torch.from_numpy(mask),
               "h_last": torch.from_numpy(self.hl[r].astype(np.float32))}
         if labels:
-            it.update(self.labels(tids, spans))
+            s, i = self.rows[r]
+            it.update(self.labels(tids, spans, PUZ["sets"][s][i].get("flip") or ["opposes", "inverts", "reversed"]))
         return it
 
-    def labels(self, tids, spans):
+    def labels(self, tids, spans, flip):
         """The original's training labels: a text parser marks source, target, flip/keep and end sign per sentence."""
         M = len(spans)
         t = dict(tgt_query_clause=-1, tgt_roles=[2] * M, tgt_single=[-1] * M, tgt_w_src=[-1] * M, tgt_w_dst=[-1] * M,
@@ -147,7 +165,7 @@ class Host:
                 t["tgt_stop_vec"][m] = [0.95, 0.0] if " ends positive" in txt.lower() else [-0.95, 0.0]
             elif txt.startswith("-") and len(pos) == 2:
                 t["tgt_roles"][m], t["tgt_w_src"][m], t["tgt_w_dst"][m] = 0, pos[0], pos[1]
-                t["tgt_ops"][m] = int(any(v in txt.lower() for v in (" opposes ", " inverts ", " reversed ")))
+                t["tgt_ops"][m] = int(any(f" {v} " in txt.lower() for v in flip))
         assert t["tgt_query_clause"] >= 0 and t["tgt_roles"].count(1) == 4
         return t
 
@@ -174,9 +192,9 @@ def run(organ, host, batch, **kw):
 def evaluate(organ, host, name, bs=8):
     organ.eval()
     rs, gold = host.index[name], [r["gold_sign"] for r in PUZ["sets"][name]]
-    steps = 12 if name != "long" else 40  # the original uses 12; a 32-link chain needs more
+    steps = 12 if not name.startswith("long") else 40  # the original uses 12; a 32-link chain needs more
     ok, base = [], []
-    if name == "long":
+    if name.startswith("long"):
         bs = 2
     for i in range(0, len(rs), bs):
         b = collate([host.item(r) for r in rs[i:i + bs]])
@@ -192,7 +210,9 @@ def parts(organ, host, name="deep", n=150):
     """Where does it break? Share of lines read correctly, per skill, then the walk, then the spoken answer."""
     organ.eval()
     hit = {k: [] for k in ("start line", "line type", "source+target", "keep/flip", "ending sign", "walk result")}
-    rs, gold = host.index[name][::2][:n], [r["gold_sign"] for r in PUZ["sets"][name]][::2][:n]
+    pick = [i for i in range(len(host.index[name])) if (i // 2) % 2 == 0][:n]  # even and odd items: answers alternate in pairs
+    rs, gold = [host.index[name][i] for i in pick], [PUZ["sets"][name][i]["gold_sign"] for i in pick]
+    assert abs(np.mean(gold)) < 0.05
     for r, g in zip(rs, gold):
         it = host.item(r, labels=True)
         b = collate([it])
@@ -216,7 +236,7 @@ def parts(organ, host, name="deep", n=150):
 
 @torch.no_grad()
 def chat_kl(organ, host):
-    if host.name == "noise":
+    if host.random:
         return None
     W = np.asarray(host.head.lm).astype(np.float32)
     kl = []
@@ -228,15 +248,15 @@ def chat_kl(organ, host):
     return float(np.mean(kl))
 
 
-def train(organ, host, *, donor, steps, lr, seed, log=True):
+def train(organ, host, *, donor, steps, lr, seed, log=True, rules=""):
     """Same losses and schedule as the original (run_v45b for the donor, run_v47 for the socket)."""
     rng = random.Random(seed)
     torch.manual_seed(seed)
     tr = {L: [] for L in range(4)}
-    for r, p in zip(host.index["train"], PUZ["sets"]["train"]):
+    for r, p in zip(host.index["train" + rules], PUZ["sets"]["train" + rules]):
         tr[p["length"]].append((host.item(r, labels=True), p["gold_sign"]))
     chat = [host.item(r) for r in host.index["chat_train"]]
-    if host.name != "noise":
+    if not host.random:
         W = np.asarray(host.head.lm).astype(np.float32)
         for it in chat:
             x = host.head.final(it["h_last"][None].to(DEV))[0].cpu().numpy()
@@ -272,7 +292,7 @@ def train(organ, host, *, donor, steps, lr, seed, log=True):
         tgt = torch.full_like(cb["c_mask"], 2, dtype=torch.long).masked_fill(~cb["c_mask"], -100)
         lc = 2.0 * co["delta_h"].pow(2).mean() + 0.8 * co["conf_gate"].pow(2).mean() + 0.5 * F.cross_entropy(
             co["fact_role_logits"].reshape(-1, 3), tgt.reshape(-1), ignore_index=-100)
-        if host.name != "noise":
+        if not host.random:
             top = torch.stack([c["top"] for c in cs])
             lc = lc + 1.5 * F.mse_loss(host.head.topk(cb["h_last"], top, co["delta_h"]), host.head.topk(cb["h_last"], top).detach())
         opt.zero_grad(set_to_none=True)
@@ -281,7 +301,7 @@ def train(organ, host, *, donor, steps, lr, seed, log=True):
         opt.step()
         sched.step()
         if step % 100 == 0 or step == steps:
-            acc = float(np.mean(evaluate(organ, host, "dev", bs=16)[0]))
+            acc = float(np.mean(evaluate(organ, host, "dev" + rules, bs=16)[0]))
             if log:
                 print(f"    step {step:4d}  loss {loss.item():.3f}  dev {acc:.3f}  {time.time() - t0:.0f}s", flush=True)
             if acc >= best and step >= 0.6 * steps:
@@ -301,6 +321,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int)
     ap.add_argument("--tests", nargs="*", default=TESTS)
+    ap.add_argument("--rules", action="store_true", help="round two: train on puzzles whose rules change in every prompt")
     a = ap.parse_args()
     host = Host(a.host)
     torch.manual_seed(1000 + a.seed)
@@ -324,7 +345,10 @@ def main():
     core = {n: p.detach().clone() for n, p in organ.named_parameters() if not p.requires_grad}
     steps = a.steps or (1600 if donor else 700)
     print(f"{a.host} / core={a.core} / seed {a.seed} / {counts}", flush=True)
-    dev = train(organ, host, donor=donor, steps=steps, lr=2.6e-3 if donor else 3.2e-3, seed=a.seed)
+    dev = train(organ, host, donor=donor, steps=steps, lr=2.6e-3 if donor else 3.2e-3, seed=a.seed,
+                rules="_rules" if a.rules else "")
+    if a.rules:
+        a.core += "_rules"
     state = {k: v.cpu() for k, v in organ.state_dict().items()}
     Path("cache/organs").mkdir(exist_ok=True)
     torch.save(state, f"cache/organs/{a.host}_{a.core}_s{a.seed}.pt")
