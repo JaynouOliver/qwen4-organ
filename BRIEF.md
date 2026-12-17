@@ -56,5 +56,9 @@ Test = author's own generator, unseen chain lengths 4, 6, 8. Chance = 50%.
 | P4 | Qwen 4 alone, thinking on, scores at least 95% with no organ. |
 | P5 | On wording never seen in training, the organ on Qwen 4 beats the organ with no LLM by at least 15 points. This is the LLM's real contribution. |
 | P6 | On that unseen wording the organ on Qwen 4 stays below 90%. |
+| P7 | Rule swap. Same words, but the prompt now says "opposes" keeps the sign and "leads to" / "mirrors" flip it (chain lengths 3, 5, 7). The organ ignores the written rules and scores at most 20%. Qwen 4 with thinking on scores at least 90%. |
+| P8 | Very long chains (16 and 32 links). The organ stays above 80%. Qwen 4 with thinking off is below 65%. This is the organ's best honest selling point. |
+
+P7 and P8 were added after reading the original code and before any model was run.
 
 If P2 or P3 is wrong, the original claim is stronger than I think and the write-up must say so.
