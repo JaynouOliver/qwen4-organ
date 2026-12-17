@@ -118,7 +118,14 @@ def main():
     p("P7a", "rule swap, organ <= 20%", lambda: (f3(boot(arms[D]["rule_swap"])), m(D, "rule_swap") <= .20))
     p("P7b", "rule swap, Qwen 4 thinking >= 90%", lambda: (f3(boot(H[("think", "rule_swap")][1])), H[("think", "rule_swap")][1].mean() >= .90))
     p("P8a", "long chains, organ > 80%", lambda: (f3(boot(arms[D]["long"])), m(D, "long") > .80))
-    p("P8b", "long chains, Qwen 4 one-word answer < 65%", lambda: (f3(boot(arms[B]["long"])), m(B, "long") < .65))
+    p("P8b", "long chains, Qwen 4 with thinking off < 65% (free-form answer)", lambda: (f3(boot(H[("nothink", "long")][1])), H[("nothink", "long")][1].mean() < .65))
+    p("", "    same, forced one-word answer", lambda: (f3(boot(arms[B]["long"])), m(B, "long") < .65))
+    print("\nORGAN MINUS QWEN 4 THINKING, same puzzles (points)")
+    for s in ("deep", "nonsense", "rule_swap", "long"):
+        if ("think", s) in H:
+            i, x = H[("think", s)]
+            for k in (D, ("qwen4", "donor_big")):
+                print(f"   {s:10s}{k[1]:10s} {f3(diff(arms[k][s][:, i], x))}")
     V2, V3 = ("qwen4", "donor_rules"), ("qwen4", "donor_big")
     both = lambda k: f"made-up verbs {f3(boot(arms[k]['nonsense']))}   rule swap {f3(boot(arms[k]['rule_swap']))}"
     p("P9", "rule-following organ: made-up >= 95 and swap >= 90", lambda: (both(V2), m(V2, "nonsense") >= .95 and m(V2, "rule_swap") >= .90))

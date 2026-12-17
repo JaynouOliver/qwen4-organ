@@ -19,20 +19,28 @@ out = Path(f"results/local_{a.mode}.jsonl")
 done = {(r["set"], r["i"]) for r in map(json.loads, open(out))} if out.exists() else set()
 
 
+def read(txt):
+    """The stated answer: the opening word if the reply opens with it (the prompt asks for one word), else the last one mentioned."""
+    t = re.sub(r"[*_#\s]+", " ", txt.lower()).strip()
+    m = re.match(r"(?:final answer:? |answer:? )?(positive|negative)\b", t)
+    hits = re.findall(r"\b(positive|negative)\b", t)
+    return m[1] if m else hits[-1] if hits else None
+
+
 def ask(job):
     s, i = job
     body = {"messages": [{"role": "user", "content": data[s][i]["prompt"]}], "temperature": 0, "seed": 0,
-            "max_tokens": a.max_tokens if a.mode == "think" else 12,
+            "max_tokens": a.max_tokens,
             "chat_template_kwargs": {"enable_thinking": a.mode == "think"}}
     t = time.time()
     req = urllib.request.Request(f"http://127.0.0.1:{a.port}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
     r = json.load(urllib.request.urlopen(req, timeout=3600))
     c = r["choices"][0]
     txt = c["message"].get("content") or ""  # the answer only; the thinking is in a separate field
-    hits = re.findall(r"\b(positive|negative)\b", txt.lower())
+    ans = read(txt) if c["finish_reason"] == "stop" else None  # an unfinished reply counts as wrong
     gold = data[s][i]["gold_sign"]
-    return {"set": s, "i": i, "gold": gold, "answer": hits[-1] if hits else None, "text": txt[-200:], "finish": c["finish_reason"],
-            "ok": int(bool(hits) and (hits[-1] == "positive") == (gold > 0)), "out": r["usage"]["completion_tokens"], "sec": round(time.time() - t, 1)}
+    return {"set": s, "i": i, "gold": gold, "answer": ans, "text": txt[:1500], "thinking_chars": len(c["message"].get("reasoning_content") or ""), "finish": c["finish_reason"],
+            "ok": int(ans is not None and (ans == "positive") == (gold > 0)), "out": r["usage"]["completion_tokens"], "sec": round(time.time() - t, 1)}
 
 
 

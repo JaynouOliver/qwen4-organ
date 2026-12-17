@@ -32,8 +32,8 @@ def bars(ax, core, title, sub):
             ax.plot([x, x], [lo, hi], color=INK, lw=1, alpha=0.55, zorder=4)
             ax.text(x, max(hi, m) + 2, f"{m:.0f}%", ha="center", va="bottom", fontsize=10.5, weight="bold" if h == "qwen4" else "normal", zorder=5)
     ax.axhline(50, color=SOFT, lw=1.3, ls=(0, (5, 3.5)), zorder=3)
-    ax.text(0.5 if core == "donor" else 2.53, 50 if core != "donor" else 51.5, "coin flip", ha="left" if core != "donor" else "center",
-            va="center" if core != "donor" else "bottom", fontsize=9.5, color=SOFT, zorder=5)
+    if core == "donor":
+        ax.text(0.49, 51.5, "coin flip", ha="center", va="bottom", fontsize=9.5, color=SOFT, zorder=5)
     ax.set(xlim=(-0.5, 2.5), ylim=(0, 112), xticks=range(3), yticks=[0, 25, 50, 75, 100])
     ax.set_xticklabels([l for _, l in TEST], fontsize=10.5, color=INK)
     ax.set_yticklabels(["0", "25", "50", "75", "100%"], fontsize=9.5)
