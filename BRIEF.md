@@ -78,3 +78,17 @@ with the normal or the opposite meaning). Test verbs are never used in training.
 | P9 | Rule-following organ on Qwen 4: at least 95% on made-up verbs and at least 90% on the rule swap. |
 | P10 | The same organ with no LLM (random token vectors): at most 60% on both. This time the LLM is needed. |
 | P11 | The same organ on SmolLM2: at least 10 points below Qwen 4 on made-up verbs. |
+
+## 6. Third round (added 2026-12-17 after round two, seed 0; before any run described here)
+
+Round two, seed 0: made-up verbs 95.5%, rule swap 82.8% on Qwen 4 (P9 half missed); no LLM 48.0%; SmolLM2 56.6%.
+A linear probe on practice data only shows the meaning of a made-up verb is readable from about layer 16 on and
+peaks at layer 20 (97.6% of lines). The author's 65% depth was layer 26.
+
+Changes: read layer 20 instead of 26 on Qwen 4, the probe's best layer on SmolLM2, and 1,500 rule-changing training
+puzzles instead of 340. Same organ, same frozen core, same number of steps. Test sets untouched.
+
+| # | Prediction |
+|---|---|
+| P12 | On Qwen 4, mean of 3 seeds: at least 95% on made-up verbs and at least 90% on the rule swap. |
+| P13 | The same with no LLM: at most 60% on both. |

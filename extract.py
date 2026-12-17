@@ -45,9 +45,17 @@ def main():
     ap.add_argument("host", choices=HOSTS)
     ap.add_argument("--only", nargs="*", help="limit to these sets")
     ap.add_argument("--rules", action="store_true", help="round two: puzzles whose rules change in every prompt")
+    ap.add_argument("--layers", type=int, nargs="*", default=[], help="also save the states after these layers, as layer_N.npy")
+    ap.add_argument("--out", help="other output folder")
+    ap.add_argument("--big", action="store_true", help="round three: 1,500 rule-changing training puzzles plus every test set")
+    ap.add_argument("--mid", type=int, help="layer the organ reads")
     args = ap.parse_args()
     repo, mid = HOSTS[args.host]
-    out = Path("cache") / (args.host + ("_rules" if args.rules else ""))
+    mid = args.mid or mid
+    args.rules = args.rules or args.big
+    if args.big:
+        args.out = args.host + "_big"
+    out = Path("cache") / (args.out or args.host + ("_rules" if args.rules else ""))
     out.mkdir(parents=True, exist_ok=True)
 
     toks = {h: AutoTokenizer.from_pretrained(r) for h, (r, _) in HOSTS.items()}
@@ -62,7 +70,11 @@ def main():
         return tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True, **kw)
 
     rows = [(s, i, chat(r["prompt"])) for s, rs in data.items() for i, r in enumerate(rs)]
-    if not args.rules:
+    if args.big:
+        skip = ("train", "dev", "train_rules", "dev_rules")
+        rows = [(s, i, chat(r["prompt"])) for s, rs in {**sets.build(train_nouns, unseen_nouns, all_nouns), **data}.items()
+                if s not in skip for i, r in enumerate(rs)]
+    if args.big or not args.rules:
         rows += [("chat_train", i, chat(p)) for i, p in enumerate(sets.CHAT_TRAIN)]
         rows += [("chat_train", len(sets.CHAT_TRAIN) + i, p) for i, p in enumerate(sets.CHAT_TRAIN_RAW)]
         rows += [("chat_test", i, p) for i, p in enumerate(sets.CHAT_TEST)]
@@ -112,6 +124,7 @@ def main():
     chunks.append(cur)
     offsets = np.concatenate([[0], np.cumsum([len(x) for x in ids])])
     hmid = np.lib.format.open_memmap(out / "hmid.npy", mode="w+", dtype=np.float16, shape=(n_tok, d))
+    extra = {li: np.lib.format.open_memmap(out / f"layer_{li}.npy", mode="w+", dtype=np.float16, shape=(n_tok, d)) for li in args.layers}
     width = d * 4 if is4 else d
     hlast = np.zeros((len(ids), width), dtype=np.float16)
 
@@ -140,11 +153,14 @@ def main():
                     h = layer(states[j], mask="causal", cache=None)
                 mx.eval(h)
                 states[j] = h
-                if li == mid:
+                if li == mid or li in extra:
                     hm = h.reshape(*h.shape[:-1], 4, d).mean(axis=-2) if is4 else h
                     hm = np16(hm)
                     for k, i in enumerate(b):
-                        hmid[offsets[i]:offsets[i + 1]] = hm[k, :len(ids[i])]
+                        if li == mid:
+                            hmid[offsets[i]:offsets[i + 1]] = hm[k, :len(ids[i])]
+                        if li in extra:
+                            extra[li][offsets[i]:offsets[i + 1]] = hm[k, :len(ids[i])]
                 if li == n_layers - 1:
                     for k, i in enumerate(b):
                         hlast[i] = np16(h[k, len(ids[i]) - 1])
@@ -158,6 +174,8 @@ def main():
         mx.clear_cache()
 
     hmid.flush()
+    for e in extra.values():
+        e.flush()
     np.save(out / "hlast.npy", hlast)
     np.save(out / "offsets.npy", offsets)
     np.save(out / "ids.npy", np.concatenate([np.array(x, dtype=np.int32) for x in ids]))

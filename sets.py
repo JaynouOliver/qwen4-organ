@@ -163,6 +163,8 @@ def build_rules(train_nouns, all_nouns):
     add("dev_rules", (0, 1, 2, 3), (12,) * 4, train_nouns, mixed)
     add("deep_rules", (4, 6, 8), (66,) * 3, train_nouns, unseen)  # verbs never trained on, rule order shuffled
     add("long_rules", (16,), (60,), all_nouns, unseen)
+    add("train_rules_big", (0, 1, 2, 3), (280, 370, 425, 425), train_nouns, mixed)  # round three
+    add("dev_rules_big", (0, 1, 2, 3), (50,) * 4, train_nouns, mixed)
     return out
 
 

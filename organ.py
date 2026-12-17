@@ -82,12 +82,12 @@ class Head:
 
 
 class Host:
-    def __init__(self, name):
+    def __init__(self, name, big=False):
         from transformers import AutoTokenizer
         self.name = name
         base = {"qwen4_embed": "qwen4", "noise": "qwen4", "noise_order": "qwen4"}.get(name, name)
         self.random = name.startswith("noise")
-        self.path = Path("cache") / base
+        self.path = Path("cache") / (base + ("_big" if big else ""))
         self.tok = AutoTokenizer.from_pretrained(HOSTS[base][0])
         self.ids = np.load(self.path / "ids.npy")
         self.off = np.load(self.path / "offsets.npy")
@@ -321,9 +321,10 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int)
     ap.add_argument("--tests", nargs="*", default=TESTS)
+    ap.add_argument("--big", action="store_true", help="round three: 1,500 rule-changing puzzles, layer picked by the probe")
     ap.add_argument("--rules", action="store_true", help="round two: train on puzzles whose rules change in every prompt")
     a = ap.parse_args()
-    host = Host(a.host)
+    host = Host(a.host, a.big)
     torch.manual_seed(1000 + a.seed)
     organ = make(host)
     donor = a.core == "train"
@@ -346,9 +347,8 @@ def main():
     steps = a.steps or (1600 if donor else 700)
     print(f"{a.host} / core={a.core} / seed {a.seed} / {counts}", flush=True)
     dev = train(organ, host, donor=donor, steps=steps, lr=2.6e-3 if donor else 3.2e-3, seed=a.seed,
-                rules="_rules" if a.rules else "")
-    if a.rules:
-        a.core += "_rules"
+                rules="_rules_big" if a.big else "_rules" if a.rules else "")
+    a.core += "_big" if a.big else "_rules" if a.rules else ""
     state = {k: v.cpu() for k, v in organ.state_dict().items()}
     Path("cache/organs").mkdir(exist_ok=True)
     torch.save(state, f"cache/organs/{a.host}_{a.core}_s{a.seed}.pt")
