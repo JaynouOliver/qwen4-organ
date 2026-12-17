@@ -1,4 +1,4 @@
-# Draft post (not posted)
+# The thread, as posted on 2026-12-18
 
 **1/** (attach results/hero.png)
 
@@ -23,11 +23,13 @@ The organ reads each line from inside Qwen 4, follows the chain, and pushes Qwen
 The idea and the original organ are from @unifiedenergy11. I rebuilt it for Qwen 4.
 
 **3/**
-The original organ also got 100% on Qwen 4. But it mostly ignored the prompt: swap the rules and it fell to 27%.
+The original organ also got 100% on Qwen 4.
+
+Then I tried something it was never trained for: rules that change in the prompt. There it scored 27%.
 
 So I trained it on puzzles where the rules change every time.
 
-Rules swapped: 27% → 98%.
+Rules swapped: 27% to 98%.
 
 **4/**
 The smarter organ needs a strong model. Same test, rules swapped:
@@ -44,6 +46,6 @@ The honest part:
 • On Qwen 4 it also needs 274,528 trained connector numbers.
 • Only this type of puzzle, tested offline, not in live chat.
 • Very long chains drop to 72%.
-• The original organ can hit 100% with no LLM at all.
+• On the original puzzles, the organ can reach 100% without an LLM. The new puzzles need one.
 
 Code and raw results: https://github.com/JaynouOliver/qwen4-organ
