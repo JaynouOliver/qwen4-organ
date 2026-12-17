@@ -323,6 +323,7 @@ def main():
     ap.add_argument("core", help="only:PIECE+PIECE = random core with just those pieces taken from the donor; train = make the donor core in this host; random5 = random core, only its 5 routing scalars are trained")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int)
+    ap.add_argument("--lr", type=float, help="default: the author's rate")
     ap.add_argument("--tests", nargs="*", default=TESTS)
     ap.add_argument("--big", action="store_true", help="round three: 1,500 rule-changing puzzles, layer picked by the probe")
     ap.add_argument("--rules", action="store_true", help="round two: train on puzzles whose rules change in every prompt")
@@ -349,9 +350,9 @@ def main():
     core = {n: p.detach().clone() for n, p in organ.named_parameters() if not p.requires_grad}
     steps = a.steps or (1600 if donor else 700)
     print(f"{a.host} / core={a.core} / seed {a.seed} / {counts}", flush=True)
-    dev = train(organ, host, donor=donor, steps=steps, lr=2.6e-3 if donor else 3.2e-3, seed=a.seed,
+    dev = train(organ, host, donor=donor, steps=steps, lr=a.lr or (2.6e-3 if donor else 3.2e-3), seed=a.seed,
                 rules="_rules_big" if a.big else "_rules" if a.rules else "")
-    a.core += "_big" if a.big else "_rules" if a.rules else ""
+    a.core += ("_big" if a.big else "_rules" if a.rules else "") + (f"_lr{a.lr:g}" if a.lr else "")
     state = {k: v.cpu() for k, v in organ.state_dict().items()}
     Path("cache/organs").mkdir(exist_ok=True)
     torch.save(state, f"cache/organs/{a.host}_{a.core}_s{a.seed}.pt")

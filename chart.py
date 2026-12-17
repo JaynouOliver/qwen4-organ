@@ -17,7 +17,7 @@ arms, _ = load()
 
 fig = plt.figure(figsize=(13, 8.2), dpi=200, facecolor="white")
 fig.text(0.05, 0.945, "The 43K “reasoning organ” hits 100% on Qwen 4. It also hits 100% with no language model at all.", fontsize=17.5, weight="bold")
-fig.text(0.05, 0.908, "Trained on rules that change every time, the same organ finally needs the LLM, and only the big one works.", fontsize=13.5, color=SOFT)
+fig.text(0.05, 0.908, "Trained on rules that change every time, the same organ finally needs the LLM. It works on Qwen 4 and fails on SmolLM2.", fontsize=13.5, color=SOFT)
 
 
 def bars(ax, core, title, sub):
@@ -78,7 +78,8 @@ for s in c.spines.values():
 c.text(0, 1.20, "Why: by mid-model, Qwen 4 has tied each verb to the meaning the prompt gave it. SmolLM2 never does.", transform=c.transAxes, fontsize=13, weight="bold")
 c.text(0, 1.07, "How often a simple read-out of one line can tell whether its verb keeps or flips the sign, when that meaning changes in every prompt", transform=c.transAxes, fontsize=10.5, color=SOFT)
 seeds = {len(arms[(h, k)]["deep"]) for h in C for k in ("donor", "donor_big")}
-fig.text(0.05, 0.022, f"Bars: mean of {'–'.join(map(str, sorted({min(seeds), max(seeds)})))} training run(s), 198–300 puzzles per test; thin lines are 95% intervals. Qwen4-35B-A3B in 4-bit on a 24 GB Mac. "
-         "Plain Python with no training: 100% on every test.", fontsize=9.2, color=SOFT)
+fig.text(0.05, 0.012, f"Bars: mean of {'–'.join(map(str, sorted({min(seeds), max(seeds)})))} training run(s), 198–300 puzzles per test; thin lines are 95% intervals. Qwen4-35B-A3B in 4-bit on a 24 GB Mac. "
+         
+         "Qwen 4 by itself, 2-bit: 49–57% with thinking off, 97–98% with thinking on. Plain Python with no training: 100%.", fontsize=9.2, color=SOFT)
 fig.savefig("results/chart.png", facecolor="white")
 print("saved")

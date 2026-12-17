@@ -16,12 +16,10 @@ elif [[ $1 == main ]]; then
   go noise_order donor 0 --big
   go smol donor 0 --big
   for s in 1 2; do go qwen4 donor $s; go qwen4 donor $s --big; go qwen4 random $s; done
-  go noise_order train 0
   for s in 1 2; do go noise_order donor $s; go noise_order donor $s --big; go smol donor $s; go smol donor $s --big; done
 else
-  for s in 1 2; do go noise donor $s; go smol random $s; go qwen4 donor $s --rules; done
-  go qwen4_embed donor 0
+  # The whole organ trained with no language model anywhere. The author's learning rate is unstable on this input, so 8e-4.
+  for s in 1 2; do [[ -f results/noise_order_train_lr0.0008_s$s.json ]] || python organ.py noise_order train --lr 0.0008 --seed $s > logs/organ_noise_order_train_lr0.0008_s$s.log 2>&1; done
   go qwen4 only:reader 0
-  go noise_order random 0
 fi
 echo all done
