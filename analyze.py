@@ -12,14 +12,14 @@ import numpy as np
 rng = np.random.default_rng(0)
 PUZ = json.load(open("cache/puzzles.json"))["sets"]
 WORDING = ["passive", "synonyms", "nonsense"]
-SETS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long"]
+SETS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long", "deep_rules", "long_rules"]
 
 
 def load():
     arms = defaultdict(dict)  # (host, core) -> set -> seeds x items
     kl = defaultdict(list)
     tmp = defaultdict(lambda: defaultdict(list))
-    for f in sorted(glob.glob("results/*_s*.json")):
+    for f in sorted(glob.glob("results/*_s[0-9].json")):
         r = json.load(open(f))
         for s, v in r["sets"].items():
             tmp[(r["host"], r["core"])][s].append(v["ok"])
@@ -116,6 +116,17 @@ def main():
     p("P7b", "rule swap, Qwen 4 thinking >= 90%", lambda: (f3(boot(H[("think", "rule_swap")][1])), H[("think", "rule_swap")][1].mean() >= .90))
     p("P8a", "long chains, organ > 80%", lambda: (f3(boot(arms[D]["long"])), m(D, "long") > .80))
     p("P8b", "long chains, Qwen 4 one-word answer < 65%", lambda: (f3(boot(arms[B]["long"])), m(B, "long") < .65))
+    V2, V3 = ("qwen4", "donor_rules"), ("qwen4", "donor_big")
+    both = lambda k: f"made-up verbs {f3(boot(arms[k]['nonsense']))}   rule swap {f3(boot(arms[k]['rule_swap']))}"
+    p("P9", "rule-following organ: made-up >= 95 and swap >= 90", lambda: (both(V2), m(V2, "nonsense") >= .95 and m(V2, "rule_swap") >= .90))
+    n2, n3 = ("noise_order", "donor_rules"), ("noise_order", "donor_big")
+    p("P10", "same with no LLM: both <= 60", lambda: (both(n2), m(n2, "nonsense") <= .60 and m(n2, "rule_swap") <= .60))
+    def p11():
+        t = diff(arms[V2]["nonsense"], arms[("smol", "donor_rules")]["nonsense"])
+        return f3(t), t[0] >= .10
+    p("P11", "Qwen 4 beats SmolLM2 by >= 10 on made-up verbs", p11)
+    p("P12", "round three: made-up >= 95 and swap >= 90", lambda: (both(V3), m(V3, "nonsense") >= .95 and m(V3, "rule_swap") >= .90))
+    p("P13", "round three, no LLM: both <= 60", lambda: (both(n3), m(n3, "nonsense") <= .60 and m(n3, "rule_swap") <= .60))
     json.dump(table, open("results/summary.json", "w"), indent=1)
 
 
