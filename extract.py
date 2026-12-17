@@ -132,7 +132,8 @@ def main():
             layer = model.model.layers[li]
             for j, b in enumerate(batches):
                 if is4:
-                    h = layer(states[j], inputs[j], mask=None if layer.is_linear else "causal", cache=None, position_ids=None)
+                    pos = mx.tile(mx.arange(inputs[j].shape[1])[None, None], (3, 1, 1))  # what the library builds itself when a cache exists
+                    h = layer(states[j], inputs[j], mask=None if layer.is_linear else "causal", cache=None, position_ids=pos)
                 else:
                     h = layer(states[j], mask="causal", cache=None)
                 mx.eval(h)
