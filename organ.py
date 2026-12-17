@@ -23,6 +23,14 @@ DEV = "mps" if torch.backends.mps.is_available() else "cpu"
 PUZ = json.load(open("cache/puzzles.json"))
 TESTS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long"]
 SCALARS = ["id_log_gain", "head_log_gain", "log_temp", "null_logit"]  # 1 + 2 + 1 + 1 = 5 numbers
+# Pieces of the 43,031-number core, for the "which piece matters" test.
+PIECES = {
+    "reader": ("clause_qkv", "clause_out", "clause_ln", "pool_proj", "wedge_q", "wedge_k", "ptr_single", "clause_role",
+               "clause_op_head", "clause_stop_vec"),
+    "routing": ("id_log_gain", "w_metric_heads", "head_log_gain", "log_temp", "null_logit"),
+    "stopping": ("ent_gate", "stop_head"),
+    "output": ("inject_mlp", "inject_gate"),
+}
 K = 20  # tokens per clause, as in the original
 
 
@@ -289,8 +297,7 @@ def make(host):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("host")
-    ap.add_argument("core", choices=["train", "donor", "random", "random5"],
-                    help="train = make the donor core in this host; random5 = random core, only its 5 routing scalars are trained")
+    ap.add_argument("core", help="only:PIECE+PIECE = random core with just those pieces taken from the donor; train = make the donor core in this host; random5 = random core, only its 5 routing scalars are trained")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int)
     ap.add_argument("--tests", nargs="*", default=TESTS)
@@ -302,6 +309,14 @@ def main():
     if a.core == "donor":
         info = organ.load_geometric_core_from(torch.load("cache/donor_core.pt", weights_only=True))
         print("loaded core", info)
+    if a.core.startswith("only:"):
+        pre = tuple(x for p in a.core[5:].split("+") for x in PIECES[p])
+        don, own = torch.load("cache/donor_core.pt", weights_only=True), organ.state_dict()
+        took = [k for k in own if k.startswith(pre) and not organ.is_socket_param(k)]
+        organ.load_state_dict({**own, **{k: don[k].to(DEV) for k in took}})
+        print("trained numbers taken from the donor:", sum(own[k].numel() for k in took))
+    else:
+        assert a.core in ("train", "donor", "random", "random5"), a.core
     counts = organ.freeze_geometric_core(not donor)
     if a.core == "random5":
         for n in SCALARS:
