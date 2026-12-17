@@ -22,6 +22,7 @@ from third_party.cortex_puzzles import compute_perception_aux_loss
 DEV = "mps" if torch.backends.mps.is_available() else "cpu"
 PUZ = json.load(open("cache/puzzles.json"))
 TESTS = ["deep", "new_nouns", "passive", "synonyms", "nonsense", "rule_swap", "long"]
+SCALARS = ["id_log_gain", "head_log_gain", "log_temp", "null_logit"]  # 1 + 2 + 1 + 1 = 5 numbers
 K = 20  # tokens per clause, as in the original
 
 
@@ -179,6 +180,33 @@ def evaluate(organ, host, name, bs=8):
 
 
 @torch.no_grad()
+def parts(organ, host, name="deep", n=150):
+    """Where does it break? Share of lines read correctly, per skill, then the walk, then the spoken answer."""
+    organ.eval()
+    hit = {k: [] for k in ("start line", "line type", "source+target", "keep/flip", "ending sign", "walk result")}
+    rs, gold = host.index[name][::2][:n], [r["gold_sign"] for r in PUZ["sets"][name]][::2][:n]
+    for r, g in zip(rs, gold):
+        it = host.item(r, labels=True)
+        b = collate([it])
+        o = run(organ, host, b, max_steps_override=12)
+        k = b["c_h0"].shape[2]
+        role, op = o["fact_role_logits"][0].argmax(-1).tolist(), o["op_logits"][0].argmax(-1)
+        M = organ.d4_basis[op]  # the fixed 2x2 matrix picked for each line
+        flips = (M[:, 0, 0] < 0).tolist()
+        pair, sv = o["wedge_masked"][0].argmax(-1).tolist(), o["v_stop_clauses"][0, :, 0].tolist()
+        hit["start line"].append(int(o["q_clause_logits"][0].argmax()) == it["tgt_query_clause"])
+        hit["walk result"].append((float(o["u_final"][0, 0]) > 0) == (g > 0))
+        for m, t in enumerate(it["tgt_roles"]):
+            hit["line type"].append(role[m] == t)
+            if t == 0:
+                hit["source+target"].append(pair[m] == it["tgt_w_src"][m] * k + it["tgt_w_dst"][m])
+                hit["keep/flip"].append(flips[m] == bool(it["tgt_ops"][m]))
+            elif t == 1:
+                hit["ending sign"].append((sv[m] > 0) == (it["tgt_stop_vec"][m][0] > 0))
+    return {k: float(np.mean(v)) for k, v in hit.items()}
+
+
+@torch.no_grad()
 def chat_kl(organ, host):
     if host.name == "noise":
         return None
@@ -261,7 +289,8 @@ def make(host):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("host")
-    ap.add_argument("core", choices=["train", "donor", "random"], help="train = make the donor core in this host")
+    ap.add_argument("core", choices=["train", "donor", "random", "random5"],
+                    help="train = make the donor core in this host; random5 = random core, only its 5 routing scalars are trained")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int)
     ap.add_argument("--tests", nargs="*", default=TESTS)
@@ -274,12 +303,18 @@ def main():
         info = organ.load_geometric_core_from(torch.load("cache/donor_core.pt", weights_only=True))
         print("loaded core", info)
     counts = organ.freeze_geometric_core(not donor)
-    core = {n: p.detach().clone() for n, p in organ.named_parameters() if not organ.is_socket_param(n)}
+    if a.core == "random5":
+        for n in SCALARS:
+            getattr(organ, n).requires_grad = True
+    core = {n: p.detach().clone() for n, p in organ.named_parameters() if not p.requires_grad}
     steps = a.steps or (1600 if donor else 700)
     print(f"{a.host} / core={a.core} / seed {a.seed} / {counts}", flush=True)
     dev = train(organ, host, donor=donor, steps=steps, lr=2.6e-3 if donor else 3.2e-3, seed=a.seed)
+    state = {k: v.cpu() for k, v in organ.state_dict().items()}
+    Path("cache/organs").mkdir(exist_ok=True)
+    torch.save(state, f"cache/organs/{a.host}_{a.core}_s{a.seed}.pt")
     if donor:
-        torch.save({k: v.cpu() for k, v in organ.state_dict().items()}, "cache/donor_core.pt")
+        torch.save(state, "cache/donor_core.pt")
     else:
         assert all(torch.equal(core[n], p) for n, p in organ.named_parameters() if n in core), "frozen core changed"
     res = {"host": a.host, "core": a.core, "seed": a.seed, "steps": steps, "params": counts, "dev": dev, "sets": {}}
@@ -289,6 +324,9 @@ def main():
         ok, base = evaluate(organ, host, t)
         res["sets"][t] = {"ok": ok, "base_ok": base}
         print(f"  {t:10s} organ {np.mean(ok):.3f}   host alone, one-word guess {np.mean(base):.3f}", flush=True)
+    if "deep" in host.index:
+        res["parts"] = parts(organ, host)
+        print("  parts on deep:", {k: round(v, 3) for k, v in res["parts"].items()}, flush=True)
     res["chat_kl_bits"] = chat_kl(organ, host)
     print("  chat KL bits", res["chat_kl_bits"], flush=True)
     json.dump(res, open(f"results/{a.host}_{a.core}_s{a.seed}.json", "w"))

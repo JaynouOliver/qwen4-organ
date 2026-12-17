@@ -93,7 +93,9 @@ def main():
         print(f"Qwen 4 {m:8s}{s:10s} n={x.shape[1]:3d}  {f3(t)}")
 
     print("\nPREDICTIONS")
-    D, R, N, B = ("qwen4", "donor"), ("qwen4", "random"), ("noise", "random"), ("qwen4", "one-word guess")
+    # "The organ with no LLM" = the same trained core, fed random token vectors. The first version of this file said
+    # ("noise", "random"); changed before any no-LLM run, after the random core failed on SmolLM2. Both are reported.
+    D, R, N, B = ("qwen4", "donor"), ("qwen4", "random"), ("noise", "donor"), ("qwen4", "one-word guess")
     def p(name, need, fn):
         try:
             v, ok = fn()
