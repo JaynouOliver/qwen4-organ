@@ -100,3 +100,11 @@ All Qwen 4 states up to this point were computed 8 prompts at a time. Two extrac
 Qwen 4 result was set aside (`results/superseded_batched/`) and rerun one prompt at a time. The predictions are unchanged
 and are scored on the rerun only. Before the correction, on seed 0: P9 made-up 95.5%, swap 82.8%; P12 made-up 99.5%, swap 96.5%.
 SmolLM2, Qwen2.5 and the no-LLM arms are not affected (same states in any batch).
+
+## 8. Fourth round: a 7B host (added 2026-12-18, before any run described here)
+
+Same as round three (new training, frozen donor core, 3 seeds), on Qwen2.5-7B, reading the layer the probe picks on practice data.
+
+| # | Prediction |
+|---|---|
+| P14 | Qwen2.5-7B, mean of 3 seeds: between SmolLM2 and Qwen 4 on the rule swap, that is above 60% and below 97%. |
