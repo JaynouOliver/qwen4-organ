@@ -9,7 +9,10 @@ if [[ $1 == first ]]; then
   go smol donor 0 --rules
   go noise_order donor 0 --rules
 elif [[ $1 == main ]]; then
+  go qwen4 donor 0
   go qwen4 donor 0 --big
+  go qwen4 random 0
+  go qwen4 donor 0 --rules
   go noise_order donor 0 --big
   go smol donor 0 --big
   for s in 1 2; do go qwen4 donor $s; go qwen4 donor $s --big; go qwen4 random $s; done
