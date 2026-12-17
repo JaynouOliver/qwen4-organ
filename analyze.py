@@ -23,7 +23,10 @@ def load():
         r = json.load(open(f))
         for s, v in r["sets"].items():
             tmp[(r["host"], r["core"])][s].append(v["ok"])
-            arms[(r["host"], "one-word guess")][s] = np.array([v["base_ok"]], float)
+            if len(v["base_ok"]):
+                new = np.array([v["base_ok"]], float)
+                old = arms[(r["host"], "one-word guess")].setdefault(s, new)
+                assert r["host"].startswith("noise") or (old != new).mean() < 0.02, (f, s, "host-alone score changed between runs")
         if r.get("chat_kl_bits") is not None:
             kl[(r["host"], r["core"])].append(r["chat_kl_bits"])
     for k, v in tmp.items():

@@ -92,3 +92,11 @@ puzzles instead of 340. Same organ, same frozen core, same number of steps. Test
 |---|---|
 | P12 | On Qwen 4, mean of 3 seeds: at least 95% on made-up verbs and at least 90% on the rule swap. |
 | P13 | The same with no LLM: at most 60% on both. |
+
+## 7. Correction (2026-12-17, during round three)
+
+All Qwen 4 states up to this point were computed 8 prompts at a time. Two extractions of the same prompts disagreed, and
+`batch_test.py` showed why: Qwen 4's attention layers give slightly different numbers when prompts are batched. Every
+Qwen 4 result was set aside (`results/superseded_batched/`) and rerun one prompt at a time. The predictions are unchanged
+and are scored on the rerun only. Before the correction, on seed 0: P9 made-up 95.5%, swap 82.8%; P12 made-up 99.5%, swap 96.5%.
+SmolLM2, Qwen2.5 and the no-LLM arms are not affected (same states in any batch).

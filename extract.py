@@ -48,11 +48,14 @@ def main():
     ap.add_argument("--layers", type=int, nargs="*", default=[], help="also save the states after these layers, as layer_N.npy")
     ap.add_argument("--out", help="other output folder")
     ap.add_argument("--big", action="store_true", help="round three: 1,500 rule-changing training puzzles plus every test set")
+    ap.add_argument("--all", action="store_true", help="every set of every round in one go")
     ap.add_argument("--mid", type=int, help="layer the organ reads")
     args = ap.parse_args()
     repo, mid = HOSTS[args.host]
     mid = args.mid or mid
-    args.rules = args.rules or args.big
+    args.rules = args.rules or args.big or args.all
+    if args.all:
+        args.out = args.host + "_all"
     if args.big:
         args.out = args.host + "_big"
     out = Path("cache") / (args.out or args.host + ("_rules" if args.rules else ""))
@@ -70,11 +73,11 @@ def main():
         return tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True, **kw)
 
     rows = [(s, i, chat(r["prompt"])) for s, rs in data.items() for i, r in enumerate(rs)]
-    if args.big:
-        skip = ("train", "dev", "train_rules", "dev_rules")
+    if args.big or args.all:
+        skip = () if args.all else ("train", "dev", "train_rules", "dev_rules")
         rows = [(s, i, chat(r["prompt"])) for s, rs in {**sets.build(train_nouns, unseen_nouns, all_nouns), **data}.items()
                 if s not in skip for i, r in enumerate(rs)]
-    if args.big or not args.rules:
+    if args.big or args.all or not args.rules:
         rows += [("chat_train", i, chat(p)) for i, p in enumerate(sets.CHAT_TRAIN)]
         rows += [("chat_train", len(sets.CHAT_TRAIN) + i, p) for i, p in enumerate(sets.CHAT_TRAIN_RAW)]
         rows += [("chat_test", i, p) for i, p in enumerate(sets.CHAT_TEST)]
@@ -131,7 +134,7 @@ def main():
     t0 = time.time()
     for c, chunk in enumerate(chunks):
         model = load()  # lazy: weights are read from disk only when a layer runs
-        bs = 8 if is4 else 16
+        bs = 1 if is4 else 16  # Qwen 4's states depend on the batch (batch_test.py), so one prompt at a time, like the library
         batches = [chunk[i:i + bs] for i in range(0, len(chunk), bs)]
         states, inputs = [], []
         for b in batches:

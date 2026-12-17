@@ -88,12 +88,15 @@ class Host:
         base = {"qwen4_embed": "qwen4", "noise": "qwen4", "noise_order": "qwen4"}.get(name, name)
         self.random = name.startswith("noise")
         self.path = Path("cache") / (base + ("_big" if big else ""))
+        mid = "hmid.npy"
+        if base == "qwen4":  # all rounds in one folder; round three reads layer 20, picked by the probe
+            self.path, mid = Path("cache/qwen4_all"), "layer_20.npy" if big else "hmid.npy"
         self.tok = AutoTokenizer.from_pretrained(HOSTS[base][0])
         self.ids = np.load(self.path / "ids.npy")
         self.off = np.load(self.path / "offsets.npy")
         self.rows = [tuple(r) for r in json.load(open(self.path / "rows.json"))]
         self.embed = np.load(self.path / "embed.npy", mmap_mode="r")
-        self.hmid = np.load(self.path / "hmid.npy", mmap_mode="r")
+        self.hmid = np.load(self.path / mid, mmap_mode="r")
         hl = np.load(self.path / "hlast.npy")
         self.hmid2, self.cut = None, len(self.ids)
         two = Path(str(self.path) + "_rules")
